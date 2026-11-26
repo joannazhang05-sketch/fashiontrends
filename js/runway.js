@@ -213,7 +213,7 @@ function brandYearVerdict(brand, year, look) {
 
 const rwEsc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function rwReadHTML(e) {
-  if (e.read && e.read.key) return '<span class="rw-read"><i style="--c:' + colorOf(e.read.key) + '"></i><span>Closest aesthetic: ' + nameOf(e.read.key) + " · " + e.read.fit + " fit</span></span>";
+  if (e.read && e.read.key) return '<span class="rw-read"><i style="--c:' + colorOf(e.read.key) + '"></i><span>Runway read as ' + nameOf(e.read.key) + "</span></span>";
   if (e.read) return '<span class="rw-read"><i class="none"></i><span>' + rwEsc(e.read.text) + "</span></span>";
   return "";
 }
@@ -223,17 +223,12 @@ function rwReadHTML(e) {
 let RW_CTX = null;
 function rwChipsHTML(e, ctx) {
   if (!ctx) return "";
-  const out = [];
-  if (e.led) out.push('<span class="rw-chip"><i class="led ' + e.led + '"></i>' + (e.led === "concept" ? "Concept-led" : "Clothes-led") + "</span>");
-  if (ctx.prev && ctx.tracked && ctx.tracked.has(e.brand)) {
-    const up = ctx.prev.includes(e.brand);
-    out.push('<span class="rw-chip ' + (up ? "up" : "") + '">' + (up ? "Rising in search last year" : "Not rising in search last year") + "</span>");
-  }
   const k = e.read && e.read.key;
   const m = k && k === ctx.look ? "yes" : (e.alt && e.alt === ctx.look ? "part" : "no");
-  out.push('<span class="rw-chip m-' + m + '">' + (m === "yes" ? "Matches the year's look" : m === "part" ? "Partly matches the year's look" : "Doesn't match the year's look") + "</span>");
-  return '<span class="rw-chips">' + out.join("") + "</span>";
+  return '<span class="rw-chips"><span class="rw-chip term m-' + m + '" data-def="match" tabindex="0">' +
+    (m === "yes" ? "Matches the year's look" : m === "part" ? "Partly matches the year's look" : "Doesn't match the year's look") + "</span></span>";
 }
+// (concept-led / clothes-led and "rising in search last year" chips were removed: the spread now shows only whether the runway matched)
 
 /* Markup for the photos of a year, or null when there is no photo yet (the spread then keeps its look cutout). */
 function runwayHTML(y, ctx) {
@@ -278,4 +273,34 @@ function runwayHTML(y, ctx) {
   });
   modal.addEventListener("click", ev => { if (ev.target === modal || ev.target.closest(".rw-close")) close(); });
   document.addEventListener("keydown", ev => { if (ev.key === "Escape" && !modal.hidden) close(); });
+})();
+
+/* Two kinds of show: four runway photos as examples of concept-led and clothes-led (the block before the three-eras timeline).
+   Hover, tap or focus a photo for the story behind the show (the `about` text above) and why it got its label. */
+(function ledKey() {
+  const box = document.getElementById("ledKey"); if (!box) return;
+  const EX = [
+    ["2018-gucci.jpg", "concept", "Cyborg", "The staging was the story: an operating-theatre set, and models carrying copies of their own heads."],
+    ["2021-gucci.jpg", "concept", "Aria", "Released as a film, not a live runway, to open Gucci's 100th year."],
+    ["2017-balenciaga.jpg", "clothes", "", "A plain white runway. Reviews were about the tailoring."],
+    ["2023-prada.jpg", "clothes", "", "Pared back to essentials. Reviews were about the clothes themselves."]
+  ];
+  const all = Object.values(RUNWAY).flat();
+  const yearOfShow = e => +Object.keys(RUNWAY).find(y => RUNWAY[y].includes(e));
+  const card = (e, why) => '<div style="width:290px"><div class="tt">' + rwEsc(e.brand) + " · " + rwEsc(e.show) + "</div><b>" +
+    (e.led === "concept" ? "Concept-led. " : "Clothes-led. ") + "</b>" + rwEsc(why) + '<div style="margin-top:8px">' + rwEsc(e.about) + "</div></div>";
+  EX.forEach(([file, led, nick, why]) => {
+    const e = all.find(x => x.file === file); if (!e) return;
+    const side = box.querySelector('[data-led="' + led + '"] .led-pics');
+    const fig = document.createElement("figure");
+    fig.tabIndex = 0;
+    fig.innerHTML = '<img src="assets/runway/' + file + '" alt="' + rwEsc(e.alt + ", " + e.brand + " " + e.show) + '" loading="lazy">' +
+      "<figcaption>" + rwEsc(e.brand) + " " + yearOfShow(e) + (nick ? " · " + nick : "") + "</figcaption>";
+    const html = card(e, why);
+    fig.addEventListener("pointermove", ev => showTip(ev, html));
+    fig.addEventListener("pointerleave", hideTip);
+    fig.addEventListener("focus", () => { const r = fig.getBoundingClientRect(); showTip({ clientX: r.right, clientY: r.top }, html); });
+    fig.addEventListener("blur", hideTip);
+    side.appendChild(fig);
+  });
 })();

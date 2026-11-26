@@ -64,20 +64,14 @@ SHOP.ready.then(S => {
     const fill = () => {
       const t = T[row.look], n1 = no1(y);
       document.getElementById("spYear").textContent = y;
-      const prev = S.YEARS[y - 1];
-      const rw = typeof runwayHTML === "function"
-        ? runwayHTML(y, { look: row.look, prev: prev ? prev.brands.slice(0, 5).map(b => b.name) : null, tracked: new Set(S.brands.map(b => b.name)) }) : null;           // runway photos first, the look cutout as a fallback
+      const rw = typeof runwayHTML === "function" ? runwayHTML(y, { look: row.look }) : null;           // runway photos first, the look cutout as a fallback
       spread.classList.toggle("rw", !!rw); spread.classList.toggle("duo", !!rw && rw.n > 1);
       document.getElementById("spPhoto").innerHTML = rw ? rw.html : personImg(row.look);
       document.getElementById("spNo1").textContent = n1.names.join(" / ");
-      document.getElementById("spNo1Sub").textContent = "#1 in " + n1.n + " of " + n1.of + " quarters" + (n1.names.length > 1 ? " each" : "") + (y === 2017 ? " (no Q4 index)" : "");
+      document.getElementById("spNo1Sub").textContent = "#1 in " + n1.n + " of " + n1.of + " quarters" + (n1.names.length > 1 ? " each" : "");
       document.getElementById("spLook").textContent = t.name;
       document.getElementById("spLookSub").textContent = row.look === "street" && row.look_gain < .5
-        ? "No aesthetic gained ground, so streetwear still set the look."
-        : "Its share of the " + inWords(ORDER.length) + " grew most this year (+" + row.look_gain + " points).";
-      const max = d3.max(row.brands, b => b.growth);
-      document.getElementById("spRisers").innerHTML = row.brands.slice(0, 5).map(b =>
-        '<li style="--c:' + t.color + '">' + b.name + "<span>+" + b.growth + '%</span><i style="width:' + Math.max(8, b.growth / max * 100) + '%"></i></li>').join("");
+        ? "Nothing else gained ground." : "Gained most in search (+" + row.look_gain + " pts).";
       document.getElementById("spPage").textContent = "Lyst Index + Google Trends · " + y;
     };
     if (first) { fill(); first = false; return; }
@@ -97,6 +91,18 @@ SHOP.ready.then(S => {
   const bigYear = svg.append("text").attr("class", "bigyear").attr("x", W - 6).attr("y", H - 58).attr("text-anchor", "end");
   const bigSub = svg.append("text").attr("class", "bigsub").attr("x", W - 10).attr("y", H - 20).attr("text-anchor", "end");
   const x = d3.scaleLinear().domain([0, 20]).range([0, W - L - 70]);
+  // Lyst published only a top 10 until Q4 2018: say so in the empty rows, and mark the switch on the slider
+  const firstFull = QS.findIndex(q => q.depth >= 20);
+  const tenNote = svg.append("g").attr("class", "tennote").attr("transform", "translate(0," + (10 * rowH + 8) + ")").style("opacity", 0);
+  tenNote.append("line").attr("x1", 0).attr("x2", W - 330).attr("stroke", "rgba(13,16,19,.35)").attr("stroke-dasharray", "4 4");
+  tenNote.append("text").attr("x", L).attr("y", 30).attr("class", "tn1").text("Lyst only published a top 10 until the end of 2018.");
+  tenNote.append("text").attr("x", L).attr("y", 54).attr("class", "tn2").text("From 2019 on, its list has 20 brands.");
+  if (firstFull > 0) {
+    const mark = document.createElement("div"); mark.className = "h20switch";
+    mark.style.left = (firstFull / (QS.length - 1) * 100) + "%";
+    mark.innerHTML = "<span>Top 10</span><b></b><span>Top 20</span>";
+    slider.insertAdjacentElement("afterend", mark);
+  }
   const ours = new Set(S.brands.map(b => b.name));
   let qi = 0, timer = null;
   {   // title: the year in which the largest share of assessed top-20 brands matched the year's look, fully or partly
@@ -113,6 +119,7 @@ SHOP.ready.then(S => {
 
   function draw() {
     const q = QS[qi], prev = QS[qi - 1];
+    tenNote.transition().duration(400).style("opacity", q.depth < 20 ? 1 : 0);
     label.textContent = q.q.replace("Q", " Q");
     bigYear.text(q.year);
     slider.value = qi;
@@ -140,13 +147,13 @@ SHOP.ready.then(S => {
     g.on("click", (ev, d) => ours.has(d.n) && S.toggle(d.n)).style("cursor", d => ours.has(d.n) ? "pointer" : "default")
       .on("pointermove", (ev, d) => showTip(ev, '<div class="tt">' + d.n + "</div>#" + d.r + " in " + q.q.replace("Q", " Q") +
         (d.p ? "<br>" + (d.p === d.r ? "same as" : d.p > d.r ? "up from" : "down from") + " #" + d.p + " last quarter" : prev ? "<br>new to the list" : "") +
-        (d.s === "none" ? '<div style="margin-top:6px;font-size:11.5px">Doesn\'t have a runway: ' + d.shows[0] + "</div>"
-          : look && (ours.has(d.n) || d.s !== "na") ? '<div style="margin-top:6px;font-size:11.5px">' +
+        (d.s === "none" ? '<div style="margin-top:6px;font-size:12.5px">Doesn\'t have a runway: ' + d.shows[0] + "</div>"
+          : look && (ours.has(d.n) || d.s !== "na") ? '<div style="margin-top:6px;font-size:12.5px">' +
           (d.s === "yes" ? "Runway matched " + q.year + "'s look (" + nameOf(look) + "): " + d.shows.join(", ")
             : d.s === "part" ? "Runway partly matched " + q.year + "'s look (" + nameOf(look) + "): " + d.shows.join(", ")
             : d.s === "no" ? "Runway did not match " + q.year + "'s look (" + nameOf(look) + ")" : "No runway studied this year") +
           (d.era && d.s !== "na" ? "<br><i>A reading of the brand's designer era, not one show" + (d.s === "no" ? ": " + d.shows.join("; ") : "") + "</i>" : "") + "</div>" : "") +
-        (ours.has(d.n) ? '<div style="margin-top:3px;font-size:11px">Click to follow this brand</div>' : "")))
+        (ours.has(d.n) ? '<div style="margin-top:3px;font-size:12px">Click to follow this brand</div>' : "")))
       .on("pointerleave", hideTip);
     g.classed("picked", d => S.picked.has(d.n));
     g.transition().duration(1200).ease(d3.easeCubicInOut).attr("transform", d => "translate(0," + (d.r - 1) * rowH + ")").style("opacity", 1);
@@ -160,7 +167,7 @@ SHOP.ready.then(S => {
     g.select(".al").text(d => d.s === "yes" ? "✓" : d.s === "part" ? "◐" : "").style("fill", d => d.s === "yes" && c.startsWith("#") ? textOn(c) : INK.ink)
       .style("font-size", "13px").style("font-weight", 700).style("pointer-events", "none");
     g.select(".ch").transition().duration(1200).attr("x", d => L + x(21 - d.r) + 8)
-      .text(d => !prev || d.n === "?" ? "" : !d.p ? "NEW" : d.p === d.r ? "" : (d.p > d.r ? "▲" : "▼") + Math.abs(d.p - d.r))
+      .text(d => !prev || d.n === "?" ? "" : !d.p ? (prev.depth < q.depth && d.r > prev.depth ? "" : "NEW") : d.p === d.r ? "" : (d.p > d.r ? "▲" : "▼") + Math.abs(d.p - d.r))   // rows 11-20 in Q1 2019 are only new because the list grew
       .style("fill", d => !d.p || d.p > d.r ? INK.ink : INK.ink3);
   }
   const goQ = (i, src) => {

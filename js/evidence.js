@@ -118,7 +118,7 @@
     let LEAD = {};
     function countryTip(ev, f) {
       const v = geo.shares[state.era][f.id];
-      const zoom = DRILL.has(f.id) ? '<div style="margin-top:6px;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase">Click to zoom in ↓</div>' : "";
+      const zoom = DRILL.has(f.id) ? '<div style="margin-top:6px;font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase">Click to zoom in ↓</div>' : "";
       if (!v) { showTip(ev, '<div class="tt">' + f.properties.name + "</div>Too little search volume" + zoom); return; }
       const rows = AES.filter(a => v[a.key] > 0).sort((a, b) => v[b.key] - v[a.key])
         .map(a => tipRow(a.key, a.name, v[a.key] + "%", a.key === LEAD[f.id])).join("");
@@ -130,7 +130,7 @@
 
     /* ── Zoom in: any country's share of the eight, era by era ──────────── */
     const ERAS = geo.eras;
-    const DW = 640, DH = 260, dm = { t: 14, r: 96, b: 30, l: 34 };
+    const DW = 640, DH = 290, dm = { t: 14, r: 122, b: 34, l: 40 };
     const svgD = d3.select("#slotDrill").append("svg").attr("class", "viz").attr("viewBox", [0, 0, DW, DH]);
     const dx = d3.scalePoint().domain(ERAS).range([dm.l + 22, DW - dm.r - 22]);
     const dy = d3.scaleLinear().range([DH - dm.b, dm.t]);
@@ -146,7 +146,7 @@
     dLines.append("path").attr("stroke", k => colorOf(k));
     const dDots = svgD.append("g").selectAll("g").data(DKEYS).join("g").attr("fill", k => colorOf(k));
     const dLabels = svgD.append("g").selectAll("text").data(DKEYS).join("text")
-      .attr("x", DW - dm.r + 8).style("font-size", "10.5px").style("fill", INK.ink2).text(k => nameOf(k));
+      .attr("x", DW - dm.r + 8).style("font-size", "15px").style("fill", INK.ink).text(k => nameOf(k));
     const dCross = svgD.append("line").attr("y1", dm.t).attr("y2", DH - dm.b).attr("stroke", INK.ink2).attr("stroke-dasharray", "2 3").attr("visibility", "hidden");
     // one country's series: share of `k` in each era (null where Google had too little volume)
     const ser = (id, k) => ERAS.map(e => { const v = geo.shares[e][id]; return v ? v[k] : null; });
@@ -188,9 +188,9 @@
       // end labels at each line's last available era, nudged apart so they never overlap
       const lastV = k => { const a = S[k].filter(v => v != null); return a.length ? a[a.length - 1] : null; };
       const ends = DKEYS.filter(k => lastV(k) != null).map(k => ({ k, y: dy(lastV(k)) })).sort((a, b) => a.y - b.y);
-      for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 12);
+      for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 18);
       const yAt = Object.fromEntries(ends.map(e => [e.k, e.y]));
-      dLabels.style("display", k => yAt[k] == null ? "none" : null).transition().duration(750).attr("y", k => (yAt[k] ?? 0) + 3.5);
+      dLabels.style("display", k => yAt[k] == null ? "none" : null).transition().duration(750).attr("y", k => (yAt[k] ?? 0) + 5);
 
       // side panel: this country's biggest non-streetwear moment
       let best = { k: null, v: -1, e: null };
